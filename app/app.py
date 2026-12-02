@@ -76,8 +76,10 @@ html(
     /* Logo cliquable : retour à l'accueil */
     .st-key-bloc_logo { position: relative; width: fit-content !important; }
     .st-key-bouton_logo { position: absolute; inset: 0; z-index: 5; }
-    .st-key-bouton_logo .stButton, .st-key-bouton_logo button { width: 100%; height: 100%; }
+    .st-key-bouton_logo * { width: 100% !important; height: 100% !important; }
     .st-key-bouton_logo button { opacity: 0; cursor: pointer; }
+    .st-key-bloc_logo [data-testid="stElementToolbar"],
+    .st-key-bloc_logo [data-testid="StyledFullScreenButton"] { display: none !important; }
 
     /* Fil d'Ariane au-dessus de la fiche film */
     .ga-fil { margin: 0.8rem 0 1.8rem 0; font-size: 1.15rem; color: #a0a0a0; }
@@ -97,10 +99,10 @@ html(
 
     /* Bannière de la salle */
     .ga-hero { border-radius: 14px; padding: 2rem 2.2rem; margin: 0.5rem 0 1.5rem 0;
-               background: linear-gradient(90deg, rgba(0,0,0,0.92) 35%, rgba(0,0,0,0.35)), var(--fond);
+               background-color: #161616;
                background-size: cover; background-position: center 25%; }
     .ga-salle { display: inline-block; padding: 0.25rem 0.8rem; border-radius: 6px;
-                font-weight: 800; font-size: 0.9rem; color: #0f0f0f; background: var(--accent); }
+                font-weight: 800; font-size: 0.9rem; color: #0f0f0f; }
     .ga-hero h2 { font-size: 2.6rem; margin: 0.6rem 0 0.3rem 0; }
     .ga-hero p { color: #d6d6d6; max-width: 640px; font-size: 1.05rem; }
 
@@ -410,12 +412,12 @@ def fiche(tconst):
         st.rerun()
 
     # Fil d'Ariane : la ou les émotions choisies avant d'ouvrir la fiche
-    etiquettes = (f'<span class="ga-salle" style="--accent:{salle["couleur"]}">'
+    etiquettes = (f'<span class="ga-salle" style="background-color:{salle["couleur"]}">'
                   f'SALLE {salle["salle"]} · {salle["icone"]} {salle["nom"].upper()}</span>')
     if emotion_2:
         salle_2 = SALLES[emotion_2]
         etiquettes += (f'<span class="ga-plus">+</span>'
-                       f'<span class="ga-salle" style="--accent:{salle_2["couleur"]}">'
+                       f'<span class="ga-salle" style="background-color:{salle_2["couleur"]}">'
                        f'{salle_2["icone"]} {salle_2["nom"].upper()}</span>')
     html(f'<div class="ga-fil">Vous venez de : {etiquettes}</div>')
 
@@ -518,13 +520,17 @@ if st.session_state["film_choisi"]:
 
 # Bannière de la salle, illustrée par l'affiche du film le mieux noté de la sélection
 vedette = selection.sort_values(["score", "nombre_votes"], ascending=False).head(1)
-fond = f"url('{vedette['affiche_url'].iloc[0]}')" if not vedette.empty else "none"
+degrade = "linear-gradient(90deg, rgba(0,0,0,0.92) 35%, rgba(0,0,0,0.35))"
+if vedette.empty:
+    fond = degrade
+else:
+    fond = f"{degrade}, url('{vedette['affiche_url'].iloc[0]}')"
 sous_titre = f" · avec {libelle(emotion_2)}" if emotion_2 else ""
 
 html(
     f"""
-    <div class="ga-hero" style="--fond:{fond}; --accent:{salle['couleur']}">
-        <span class="ga-salle">SALLE {salle['salle']}</span>
+    <div class="ga-hero" style="background-image: {fond};">
+        <span class="ga-salle" style="background-color:{salle['couleur']}">SALLE {salle['salle']}</span>
         <h2>{salle['icone']} {salle['nom']}{sous_titre}</h2>
         <p>{salle['accroche']}</p>
         <p><b>{len(selection)}</b> films à l'affiche pour vous.</p>
