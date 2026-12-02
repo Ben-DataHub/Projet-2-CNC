@@ -73,6 +73,17 @@ html(
     [data-testid="stSidebar"] { background-color: #161616; }
     h1, h2, h3, h4 { color: #ffffff !important; }
 
+    /* Logo cliquable : retour à l'accueil */
+    .st-key-bloc_logo { position: relative; width: fit-content !important; }
+    .st-key-bouton_logo { position: absolute; inset: 0; z-index: 5; }
+    .st-key-bouton_logo .stButton, .st-key-bouton_logo button { width: 100%; height: 100%; }
+    .st-key-bouton_logo button { opacity: 0; cursor: pointer; }
+
+    /* Fil d'Ariane au-dessus de la fiche film */
+    .ga-fil { margin: 0.8rem 0 1.8rem 0; font-size: 1.15rem; color: #a0a0a0; }
+    .ga-fil .ga-salle { font-size: 1.05rem; padding: 0.35rem 0.9rem; margin-left: 0.4rem; }
+    .ga-plus { color: #ffffff; font-weight: 800; margin: 0 0.2rem 0 0.6rem; }
+    
     /* Boutons des émotions */
     .st-key-emotion_principale label p { font-size: 1.5rem !important; font-weight: 700; } 
     .st-key-emotion_principale button { padding: 0.9rem 1.3rem !important; }
@@ -259,7 +270,14 @@ def recommander(tconst, films_autorises, tirage=0):
 # 4. EN-TÊTE ET CHOIX DE L'ÉMOTION (OBLIGATOIRE)
 # =============================================================================
 
-st.image(LOGO, width=230)
+# Logo cliquable : un bouton invisible posé dessus ramène à l'accueil
+with st.container(key="bloc_logo"):
+    st.image(LOGO, width=300)
+    if st.button("Accueil", key="bouton_logo"):
+        st.session_state["film_choisi"] = None      # on quitte la fiche film
+        st.session_state["recherche"] = None        # on vide la barre de recherche
+        st.session_state["tirage"] = 0
+        st.rerun()
 html('<p class="ga-tag">Le ciné à la carte · Paris 3e · 6 salles, 6 émotions</p>')
 
 
@@ -323,7 +341,7 @@ with st.sidebar:
         "🌍 Pays de production", options["pays"],
         placeholder="Tous les pays",
     )
-    seulement_fr = st.toggle("🇫🇷 Films français uniquement")
+    seulement_fr = st.toggle("🇫🇷 Productions et coproductions françaises")
 
 # =============================================================================
 # 6. APPLICATION DES FILTRES
@@ -391,17 +409,25 @@ def fiche(tconst):
         st.session_state["tirage"] = 0
         st.rerun()
 
+    # Fil d'Ariane : la ou les émotions choisies avant d'ouvrir la fiche
+    etiquettes = (f'<span class="ga-salle" style="--accent:{salle["couleur"]}">'
+                  f'SALLE {salle["salle"]} · {salle["icone"]} {salle["nom"].upper()}</span>')
+    if emotion_2:
+        salle_2 = SALLES[emotion_2]
+        etiquettes += (f'<span class="ga-plus">+</span>'
+                       f'<span class="ga-salle" style="--accent:{salle_2["couleur"]}">'
+                       f'{salle_2["icone"]} {salle_2["nom"].upper()}</span>')
+    html(f'<div class="ga-fil">Vous venez de : {etiquettes}</div>')
+
     gauche, droite = st.columns([1, 2.2], gap="large")
     with gauche:
         html(f'<div class="ga-carte"><img src="{film["affiche_url"]}"></div>')
     with droite:
-        badge_fr = '<span class="ga-badge">🇫🇷 Production française</span>' if film["film_francais"] else ""
+        badge_fr = '<span class="ga-badge">🇫🇷 (Co)production française</span>' if film["film_francais"] else ""
         votes = f"{int(film['nombre_votes']):,}".replace(",", "\u202f")   # espace fine : 1 234 567
         html(
             f"""
             <div class="ga-fiche">
-                <span class="ga-salle" style="--accent:{salle['couleur']}">
-                    SALLE {salle['salle']} · {salle['nom'].upper()}</span>
                 <h2>{film['titre_affiche']}</h2>
                 <p class="ga-meta">{film['titre_international']}</p>
                 <p>
@@ -534,7 +560,7 @@ rangee("🆕 Sortis depuis 2015",
        selection[selection["annee_sortie"] >= 2015].sort_values("score", ascending=False), cle="recents")
 rangee("🎞️ Les grands classiques (avant 1970)",
        selection[selection["annee_sortie"] < 1970].sort_values("score", ascending=False), cle="classiques")
-rangee("🇫🇷 Le cinéma français",
+rangee("🇫🇷 Productions et coproductions françaises",
        selection[selection["film_francais"]].sort_values("score", ascending=False), cle="fr")
 rangee("💎 Pépites méconnues (moins de 7 500 votes)",
        selection[selection["nombre_votes"] < 7500].sort_values("note_moyenne", ascending=False), cle="pepites")
